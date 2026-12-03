@@ -1,0 +1,531 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Ropeway Training Challenge</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@700;800&family=Public+Sans:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout concept: a ropeway line. A sticky cable runs across the header and a cabin travels along it as the learner completes vocabulary, grammar and dilemmas. One focused card at a time. */
+:root{
+ --bg:#ECF0F2;--panel:#FFFFFF;--panel2:#F2F5F7;--ink:#12202A;--muted:#4A5D69;--line:#C9D5DC;
+ --cable:#0E5A6B;--cable-soft:#D6EAEE;--on-cable:#FFFFFF;
+ --signal:#F2A900;--signal-soft:#FFF0C6;--on-signal:#12202A;
+ --good:#1B7A45;--good-soft:#DCF2E4;--ok:#2563A8;--ok-soft:#DFEBF8;--warn:#A4510A;--warn-soft:#FBE8D2;--bad:#B3261E;--bad-soft:#FBE1DE;
+ --f-display:'Overpass','Arial Narrow',sans-serif;--f-body:'Public Sans',system-ui,sans-serif;--f-mono:'JetBrains Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+ --bg:#0D161B;--panel:#162229;--panel2:#1D2C35;--ink:#E7EFF3;--muted:#9BB0BB;--line:#2F414B;
+ --cable:#5CC1D3;--cable-soft:#173842;--on-cable:#08202A;
+ --signal:#F5B82E;--signal-soft:#3A2F10;--on-signal:#12202A;
+ --good:#5FD08A;--good-soft:#153525;--ok:#7DB4EE;--ok-soft:#172C44;--warn:#F0A25A;--warn-soft:#3A2812;--bad:#FF8F85;--bad-soft:#3D1D1A;color-scheme:dark}}
+:root[data-theme="dark"]{
+ --bg:#0D161B;--panel:#162229;--panel2:#1D2C35;--ink:#E7EFF3;--muted:#9BB0BB;--line:#2F414B;
+ --cable:#5CC1D3;--cable-soft:#173842;--on-cable:#08202A;
+ --signal:#F5B82E;--signal-soft:#3A2F10;--on-signal:#12202A;
+ --good:#5FD08A;--good-soft:#153525;--ok:#7DB4EE;--ok-soft:#172C44;--warn:#F0A25A;--warn-soft:#3A2812;--bad:#FF8F85;--bad-soft:#3D1D1A;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16.5px/1.55 var(--f-body)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--panel)}
+.inner{max-width:860px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--f-display);font-weight:800;line-height:1.12;margin:0;text-wrap:balance;letter-spacing:.005em}
+h1{font-size:2.1rem}h2{font-size:1.6rem}h3{font-size:1.25rem}
+p{margin:0}
+button{font-family:inherit;color:inherit}
+.mono{font:500 11.5px var(--f-mono);letter-spacing:.08em;text-transform:uppercase}
+.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--panel);border-bottom:1px solid var(--line)}
+.topbar .inner{padding-block:8px 6px}
+.toprow{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:8px;font:800 1.2rem var(--f-display);color:var(--cable);letter-spacing:.01em}
+.hud{display:flex;gap:6px;flex-wrap:wrap}
+.chip-h{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);font-weight:700;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.line{position:relative;height:30px;margin:6px 10px 0}
+.line .cab{position:absolute;left:0;right:0;top:5px;height:2px;background:var(--line)}
+.line .run{position:absolute;left:0;top:5px;height:2px;background:var(--cable);transition:width .6s}
+.stn{position:absolute;top:0;width:12px;height:12px;border-radius:3px;background:var(--panel);border:2px solid var(--cable);transform:translateX(-50%)}
+.stn.on{background:var(--cable)}
+.cabin{position:absolute;top:6px;transform:translateX(-50%);transition:left .6s;color:var(--signal)}
+.lvrow{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--muted);padding-bottom:2px}
+.lvbar{flex:1;height:5px;border-radius:9px;background:var(--panel2);border:1px solid var(--line);overflow:hidden}
+.lvfill{height:100%;width:0;background:var(--signal);transition:width .5s}
+.main{padding-block:20px 90px}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:16px}
+.tab{min-width:0;padding:9px 4px;border:2px solid var(--line);border-radius:10px;background:var(--panel);font:800 .98rem var(--f-display);cursor:pointer;line-height:1.15}
+.tab small{display:block;font:500 10.5px var(--f-mono);color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px}
+.tab.on{background:var(--cable);border-color:var(--cable);color:var(--on-cable)}.tab.on small{color:var(--on-cable);opacity:.85}
+.intro{display:grid;gap:6px;margin-bottom:14px}.intro p{color:var(--muted);max-width:65ch}
+.subnav{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.sub{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 7px;border-radius:999px;border:2px solid var(--line);background:var(--panel);font-weight:700;font-size:14px;cursor:pointer}
+.sub.on{border-color:var(--signal);background:var(--signal-soft)}
+.subn{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--cable-soft);color:var(--cable);font:700 12px var(--f-mono)}
+.sub.done .subn{background:var(--good);color:var(--panel)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:14px}
+.lead{color:var(--muted)}
+.btn{font:700 15.5px/1 var(--f-body);padding:12px 18px;min-height:46px;border-radius:10px;border:2px solid var(--ink);background:var(--panel);cursor:pointer}
+.btn.primary{background:var(--cable);border-color:var(--cable);color:var(--on-cable)}
+.btn.small{padding:7px 12px;min-height:36px;font-size:14px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--signal);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+/* word wall */
+.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:10px;align-items:start}
+.wcard{border:2px solid var(--line);border-radius:12px;background:var(--panel2);min-width:0}
+.wcard.open{grid-column:1/-1;background:var(--panel);border-color:var(--cable)}
+.whead{width:100%;display:flex;align-items:center;gap:8px;padding:10px 12px;background:none;border:0;cursor:pointer;text-align:left;flex-wrap:wrap}
+.wword{font:800 1.15rem var(--f-display);min-width:0;line-height:1.15}
+.wtag{font:500 10.5px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--cable);background:var(--cable-soft);padding:2px 8px;border-radius:999px}
+.seen-dot{margin-left:auto;width:10px;height:10px;border-radius:50%;background:var(--line);flex:none}
+.wcard.seen .seen-dot{background:var(--good)}
+.wbody{padding:0 12px 12px;display:grid;gap:8px;justify-items:start}
+.wex{font-style:italic;color:var(--muted)}
+/* match */
+.mgrid{display:grid;grid-template-columns:1fr 1.6fr;gap:10px}
+.mcol{display:grid;gap:8px;align-content:start;min-width:0}
+.mitem,.mdef{text-align:left;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--panel2);cursor:pointer;font-size:15px;min-width:0;overflow-wrap:break-word}
+.mitem{font-weight:700}
+.mitem.sel{border-color:var(--signal);background:var(--signal-soft)}
+.mitem.ok,.mdef.ok{border-color:var(--good);background:var(--good-soft);cursor:default}
+.mitem.bad,.mdef.bad{border-color:var(--bad);background:var(--bad-soft)}
+/* gap fill */
+.bank{display:flex;gap:8px;flex-wrap:wrap;padding:12px;border-radius:12px;background:var(--panel2);border:1px dashed var(--line)}
+.chip{padding:7px 14px;border-radius:999px;border:2px solid var(--cable);background:var(--panel);font-weight:700;cursor:pointer}
+.chip.sel{background:var(--cable);color:var(--on-cable)}
+.chip.used{opacity:.3;cursor:default}
+.sents{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.sent{line-height:2.4}
+.gap{min-width:120px;padding:2px 10px;margin:0 3px;border-radius:8px;border:2px dashed var(--cable);background:var(--cable-soft);font-weight:700;cursor:pointer;min-height:34px;vertical-align:middle}
+.gap.filled{border-style:solid}
+.gap.ok{border-color:var(--good);background:var(--good-soft);cursor:default}
+.gap.bad{border-color:var(--bad);background:var(--bad-soft)}
+.msg{font-weight:700;color:var(--muted)}
+/* rail + step cards */
+.rail{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;margin-bottom:14px}
+.rn{height:34px;border-radius:8px;border:2px solid var(--line);background:var(--panel);font:700 13px var(--f-mono);cursor:pointer;padding:0;font-variant-numeric:tabular-nums}
+.rn.done{background:var(--cable);border-color:var(--cable);color:var(--on-cable)}
+.rn.p10{background:var(--good);border-color:var(--good);color:var(--panel)}
+.rn.p6{background:var(--ok);border-color:var(--ok);color:var(--panel)}
+.rn.p3{background:var(--warn);border-color:var(--warn);color:var(--panel)}
+.rn.p0{background:var(--bad);border-color:var(--bad);color:var(--panel)}
+.rn.cur{box-shadow:0 0 0 2px var(--signal);border-color:var(--signal)}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:14px}
+.stepmeta{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.q{font:700 1.3rem/1.4 var(--f-display)}
+.blank{display:inline-block;min-width:90px;border-bottom:3px solid var(--signal);margin:0 4px;vertical-align:-3px}
+.filled{color:var(--good);border-bottom:3px solid var(--good)}
+.copts{display:grid;gap:10px}
+.copt{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;padding:12px;border:2px solid var(--line);border-radius:12px;background:var(--panel);cursor:pointer;font-size:15.5px}
+.copt:hover:not(:disabled){border-color:var(--cable)}
+.copt:disabled:not(.good):not(.bad){opacity:.55;cursor:default}
+.copt.good{border-color:var(--good);background:var(--good-soft)}
+.copt.bad{border-color:var(--bad);background:var(--bad-soft)}
+.cl{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--cable-soft);color:var(--cable);font:700 13px var(--f-mono)}
+.ct{min-width:0}
+.hint{padding:10px 14px;border-radius:10px;background:var(--cable-soft);font-size:15px}
+.explain{padding:12px 14px;border-radius:10px;background:var(--good-soft);border:1px solid var(--good)}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font:500 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;border:1px solid currentColor}
+.pill.joint{color:var(--ok);background:var(--ok-soft)}
+.pill.rival{color:var(--bad);background:var(--bad-soft)}
+.pill.own{color:var(--cable);background:var(--cable-soft)}
+.pill.tag{color:var(--muted);background:var(--panel2)}
+.scen{padding:14px 16px;border-radius:12px;background:var(--panel2);border-left:5px solid var(--signal)}
+.v{background:var(--signal-soft);padding:0 4px;border-radius:4px;font-weight:700}
+.legend{display:flex;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.dot{width:12px;height:12px;border-radius:4px;display:inline-block}
+.d10{background:var(--good)}.d6{background:var(--ok)}.d3{background:var(--warn)}.d0{background:var(--bad)}
+.fopt{padding:12px;border:2px solid var(--line);border-radius:12px;display:grid;gap:4px}
+.fopt .top{display:flex;gap:10px;align-items:flex-start}
+.fopt .lab{font:500 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;margin-top:6px}
+.fopt .fb{font-size:15px;color:var(--ink);padding-left:38px}
+.fopt.p10{border-color:var(--good);background:var(--good-soft)}.fopt.p10 .lab{color:var(--good)}
+.fopt.p6{border-color:var(--ok);background:var(--ok-soft)}.fopt.p6 .lab{color:var(--ok)}
+.fopt.p3{border-color:var(--warn);background:var(--warn-soft)}.fopt.p3 .lab{color:var(--warn)}
+.fopt.p0{border-color:var(--bad);background:var(--bad-soft)}.fopt.p0 .lab{color:var(--bad)}
+.fopt.mine{box-shadow:0 0 0 3px var(--signal)}
+.verdict{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--panel2)}
+.verdict b{font:800 1.5rem var(--f-display);font-variant-numeric:tabular-nums}
+.say{padding:12px 14px;border-radius:12px;background:var(--cable-soft);display:grid;gap:8px;justify-items:start}
+.say q{font-weight:700;quotes:"“" "”"}
+/* results */
+.rank{text-align:center;display:grid;gap:6px;padding:8px 0}
+.rank h2{font-size:2.3rem;color:var(--cable)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat{padding:12px;border-radius:12px;background:var(--panel2);text-align:center}
+.stat b{display:block;font:800 1.7rem var(--f-display);font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--muted)}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:minmax(0,9.5rem) minmax(0,1fr) 4.2rem;gap:10px;align-items:center;font-size:14.5px}
+.bar .tr{height:12px;border-radius:9px;background:var(--panel2);border:1px solid var(--line);overflow:hidden}
+.bar .fl{height:100%;background:var(--cable)}
+.bar .nm{font-variant-numeric:tabular-nums;text-align:right;color:var(--muted)}
+.pegs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:8px}
+.peg{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;border:2px dashed var(--line);font-size:13.5px;min-width:0}
+.peg b{flex:none;display:grid;place-items:center;min-width:34px;height:30px;border-radius:8px;font:700 13px var(--f-mono);background:var(--panel2)}
+.peg.p10 b{background:var(--good);color:var(--panel)}.peg.p6 b{background:var(--ok);color:var(--panel)}.peg.p3 b{background:var(--warn);color:var(--panel)}.peg.p0 b{background:var(--bad);color:var(--panel)}
+.peg.on{border-style:solid;border-color:var(--line)}
+.badges{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px}
+.badge{padding:12px;border-radius:12px;border:2px dashed var(--line);color:var(--muted);display:grid;gap:2px;font-size:14px}
+.badge b{font:800 1.05rem var(--f-display)}
+.badge.on{border:2px solid var(--signal);background:var(--signal-soft);color:var(--ink)}
+#toasts{position:fixed;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom,0px));display:grid;gap:6px;justify-items:center;pointer-events:none;z-index:20}
+.toast{padding:8px 16px;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:700;font-size:14px;animation:rise .3s both}
+.toast.level{background:var(--signal);color:var(--on-signal)}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (max-width:480px){h1{font-size:1.8rem}.mgrid{grid-template-columns:1fr 1.3fr}.bar{grid-template-columns:minmax(0,6.5rem) minmax(0,1fr) 3.6rem;font-size:13.5px}.tab{font-size:.88rem}.rn{font-size:11.5px}.fopt .fb{padding-left:0}}
+</style>
+<header class="topbar"><div class="inner">
+ <div class="toprow">
+  <div class="brand"><svg width="30" height="24" viewBox="0 0 30 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 4l28 5"/><path d="M15 6.5V11"/><rect x="8" y="11" width="14" height="10" rx="3"/><path d="M12 15h6"/></svg>Ropeway Training Challenge</div>
+  <div class="hud" aria-label="Your score">
+   <span class="chip-h" id="hud-level">Trainee Instructor</span>
+   <span class="chip-h"><span id="hud-xp">0</span> XP</span>
+   <span class="chip-h" title="Good answers in a row">Streak <span id="hud-streak">0</span></span>
+  </div>
+ </div>
+ <div class="line" aria-hidden="true">
+  <div class="cab"></div><div class="run" id="run"></div>
+  <span class="stn on" style="left:0"></span><span class="stn" id="s1" style="left:33.33%"></span><span class="stn" id="s2" style="left:66.66%"></span><span class="stn" id="s3" style="left:100%"></span>
+  <div class="cabin" id="cabin" style="left:0"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 0v6" stroke="currentColor" stroke-width="2"/><rect x="3" y="6" width="16" height="12" rx="3.5" fill="currentColor"/><rect x="6" y="9" width="4" height="4" rx="1" fill="var(--panel)"/><rect x="12" y="9" width="4" height="4" rx="1" fill="var(--panel)"/></svg></div>
+ </div>
+ <div class="lvrow"><div class="lvbar"><div class="lvfill" id="lvfill"></div></div><span id="lvnext"></span></div>
+</div></header>
+<main class="main"><div class="inner">
+ <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+ <div id="app"></div>
+</div></main>
+<div id="toasts" aria-live="polite"></div>
+<script>
+(function(){
+'use strict';
+var $=function(s,el){return (el||document).querySelector(s)};
+var $$=function(s,el){return Array.prototype.slice.call((el||document).querySelectorAll(s))};
+var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+var mk=function(s){return esc(s).replace(/\[\[(.+?)\]\]/g,'<b class="v">$1</b>')};
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+var SPEAK='speechSynthesis' in window&&typeof SpeechSynthesisUtterance!=='undefined';
+function speak(t){try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang='en-GB';u.rate=.9;speechSynthesis.speak(u)}catch(e){}}
+var LET='ABCD';
+
+/* ---------- DATA: 12 vocabulary items ---------- */
+var V=[
+{w:'gondola',c:'Equipment',d:'A small cabin that hangs from a rope and carries passengers.',e:'Each gondola carries up to ten passengers.'},
+{w:'haul rope',c:'Equipment',d:'The strong moving rope that pulls the cabins along the line.',e:'A technician inspects the haul rope every night.'},
+{w:'grip',c:'Equipment',d:'The device that holds a cabin on the rope. On a detachable system it opens inside the station.',e:'The grip must close firmly before the cabin leaves the station.'},
+{w:'headway',c:'Operations',d:'The time between one cabin and the next one at the same point.',e:'At peak time the headway is 30 seconds.'},
+{w:'terminal',c:'Equipment',d:'The station at the end of the line, where the cabins turn around.',e:'Passengers change to the metro at the upper terminal.'},
+{w:'evacuation',c:'Operations',d:'Moving passengers safely out of the cabins when the system cannot run.',e:'We practise rope evacuation twice a year.'},
+{w:'curriculum',c:'Training',d:'The complete list of subjects and lessons in a training programme.',e:'The new curriculum has twelve modules.'},
+{w:'competency',c:'Training',d:'A skill that a person can show at work, not only talk about.',e:'Rope rescue is a core competency for every operator.'},
+{w:'refresher course',c:'Training',d:'A short course that updates knowledge and skills people already have.',e:'Operators attend a refresher course every twelve months.'},
+{w:'assessment',c:'Training',d:'A test or an observation that checks whether a person can do the job.',e:'The practical assessment lasts two hours.'},
+{w:'certification',c:'Training',d:'Official proof that a person has reached the required standard.',e:'Certification is valid for twelve months.'},
+{w:'licence',c:'Training',d:'Official permission to use something, for example training material that belongs to another company.',e:'Our licence covers only the towns named in the agreement.'}];
+var ROUNDS=[[0,1,2,4],[3,5,6,7],[8,9,10,11]];
+var FILL=[
+{t:'Each ___ carries up to ten passengers between the two stations.',a:'gondola'},
+{t:'A technician checks the ___ for broken wires every night.',a:'haul rope'},
+{t:'The ___ must close firmly on the rope before the cabin leaves the station.',a:'grip'},
+{t:'At peak time the ___ is 30 seconds, so a cabin arrives twice a minute.',a:'headway'},
+{t:'Passengers change to the metro at the upper ___.',a:'terminal'},
+{t:'We practise rope ___ twice a year, with real volunteers in the cabins.',a:'evacuation'},
+{t:'The new ___ has twelve modules, from safety to customer service.',a:'curriculum'},
+{t:'Rope rescue is a core ___ for every operator.',a:'competency'},
+{t:'All operators attend a ___ every twelve months to update their skills.',a:'refresher course'},
+{t:'The practical ___ checks that a trainee can do the job, not only explain it.',a:'assessment'},
+{t:'After the final exam, successful trainees receive their ___.',a:'certification'},
+{t:'We cannot use our partner’s slides in Town B because our ___ does not cover that network.',a:'licence'}];
+
+/* ---------- DATA: 12 grammar checks ---------- */
+var GR=[
+{g:'Obligation: must',t:'Trainees ___ wear a harness when they work on a tower. It is a safety rule.',o:['must','don’t have to','might','would'],a:0,h:'The rule is strong and comes from the company.',why:'“Must” expresses a strong obligation, for example a rule or a law.'},
+{g:'No obligation: don’t have to',t:'You ___ bring gloves to the course. The company supplies them.',o:['mustn’t','don’t have to','can’t','shouldn’t'],a:1,h:'Bringing gloves is not necessary.',why:'“Don’t have to” means it is not necessary. “Mustn’t” means it is forbidden.'},
+{g:'Passive voice',t:'The haul rope ___ every night by a qualified technician.',o:['inspects','is inspected','is inspecting','has inspect'],a:1,h:'The rope receives the action.',why:'Use the passive (be + past participle) when the object of the action is more important than the person who does it.'},
+{g:'First conditional',t:'If the wind speed ___ the limit, the operator will stop the line.',o:['will exceed','exceeded','exceeds','would exceed'],a:2,h:'After “if” in a real future situation, use the present simple.',why:'First conditional: if + present simple, will + verb. It describes a real, possible future situation.'},
+{g:'Second conditional',t:'If we had a second simulator, we ___ both groups at the same time.',o:['will train','would train','had trained','train'],a:1,h:'The situation is imaginary: we do not have a second simulator.',why:'Second conditional: if + past simple, would + verb. It describes an unreal or unlikely situation.'},
+{g:'Past simple or present perfect',t:'We ___ the curriculum last month, and the first group has already started.',o:['have updated','updated','are updating','update'],a:1,h:'“Last month” is a finished time.',why:'Use the past simple with a finished time (last month, in May, two days ago).'},
+{g:'Relative pronouns',t:'The trainer ___ ran the drill has ten years of experience on ropeways.',o:['which','whose','who','what'],a:2,h:'The word refers to a person.',why:'Use “who” for people and “which” for things.'},
+{g:'Purpose',t:'We run evacuation drills ___ staff stay calm in a real emergency.',o:['so that','in order','for to','although'],a:0,h:'You need a connector followed by a full clause.',why:'“So that” + subject + verb expresses purpose. Compare: “in order to stay calm”.'},
+{g:'Reported instructions',t:'The regulator told us ___ the training records for five years.',o:['keep','that keeping','to keep','we keeping'],a:2,h:'After “told someone”, use a to-infinitive.',why:'Reported instruction: tell + person + to + verb.'},
+{g:'Past criticism: should have',t:'We ___ asked our partner before we shared the slides. Now there is a problem.',o:['should','must have','should have','would have been'],a:2,h:'We did not ask, and it was a mistake.',why:'“Should have” + past participle talks about a past action that did not happen but was the right thing to do.'},
+{g:'Countable and uncountable',t:'We need ___ information about the licence before we start the course.',o:['a','many','an','some'],a:3,h:'“Information” has no plural.',why:'“Information” is uncountable. Use “some”, “any” or “more”, never “a” or “many”.'},
+{g:'Licence (noun) or license (verb)',t:'In British English, we ___ the material from our partner, and the licence has a clear end date.',o:['licence','license','licences','licensing'],a:1,h:'You need a verb after “we”.',why:'In British English the noun is “licence” and the verb is “license”.'}];
+
+/* ---------- DATA: 12 dilemmas ---------- */
+var NET={joint:'Joint network',rival:'Competitor town',own:'Own network'};
+var DL=[
+{title:'One licence, two networks',net:'rival',town:'Town C',tag:'Compliance',
+sit:'Your partner licenses its [[curriculum]] to you for the towns where you run joint networks. In Town C the two companies compete for the same concession. The Town C operations manager asks you to use the partner’s rope-rescue slides, because the course starts on Monday and your own modules are not ready.',
+o:[{p:10,t:'Do not use the slides. Check the scope of the [[licence]] with Legal, and build the Town C module from your own material and the public regulation.',w:'Best. The licence covers the joint towns only. Your own content, based on the regulation, protects the company from a copyright claim and protects the partnership where you do co-operate.'},
+{p:6,t:'Email the partner’s training manager and ask if you may use the slides in Town C, just this once.',w:'Reasonable, but incomplete. A permission has to be written, given by someone who can grant it, and checked by Legal. A competitor is unlikely to agree, and the course starts on Monday.'},
+{p:3,t:'Use the slides, but remove the partner’s logo and change the colours.',w:'Weak. Removing a logo does not remove the copyright. It hides the problem and may look like deliberate copying.'},
+{p:0,t:'Use the slides as they are. Nobody in Town C will check.',w:'Risky. This breaks the licence, exposes the company to a legal claim and could end the co-operation in the towns where it works.'}],
+say:'We can’t use the partner’s slides in Town C, because our licence doesn’t cover that network.',sg:'Reason with “because”; short negative form “can’t”.'},
+{title:'The wind-limit bulletin',net:'joint',town:'Town A',tag:'Safety',
+sit:'The manufacturer sends a safety bulletin: with the new cabin type, the wind limit for a [[gondola]] system is lower than before. The joint training module in Town A belongs to your partner and is updated only once a quarter. Your operators will work with the new limit tomorrow.',
+o:[{p:10,t:'Send an interim notice to your operators now, brief tomorrow’s shift in person, and send the bulletin to your partner in writing with a request for an urgent change to the joint module.',w:'Best. Safety cannot wait for a quarterly cycle. The module stays under the partner’s control, and the partner is informed in writing.'},
+{p:6,t:'Send the bulletin to the partner and wait for the joint module to be updated.',w:'Good to inform the partner, but your operators will use the old limit tomorrow. The risk starts before the module changes.'},
+{p:3,t:'Edit the partner’s module yourself and upload it to the shared platform.',w:'Fast, but you changed material you do not own. That can break the agreement and create two versions of the same module.'},
+{p:0,t:'Wait for the next update. The bulletin is only a recommendation.',w:'Risky. In practice a manufacturer’s safety bulletin must be followed. If an incident happens, “we waited” is not a defence.'}],
+say:'If the wind speed exceeds the new limit, operators must stop the line.',sg:'First conditional + “must”.'},
+{title:'Budget cut on refreshers',net:'own',town:'Town B',tag:'Compliance',
+sit:'The finance director wants to move every [[refresher course]] from 12 to 24 months to save 18% of the training budget. The national regulator requires an annual update for operators who hold [[certification]] for rope rescue.',
+o:[{p:10,t:'Keep the annual cycle for regulated content and suggest savings elsewhere: shorter blended sessions, e-learning for theory, and group practice days.',w:'Best. You protect compliance and still offer real savings, so the director has a workable alternative.'},
+{p:6,t:'Present both options with their costs and ask the director to decide.',w:'Transparent, but you hand a compliance decision to finance. As the training lead you should recommend, and refuse the option that breaks the rule.'},
+{p:3,t:'Accept 24 months for experienced operators only.',w:'Weak. The regulation does not depend on experience, and you would create a gap for your most trusted people.'},
+{p:0,t:'Accept the cut and hope the regulator does not audit.',w:'Risky. The company could lose operating approval, and you would carry the personal responsibility.'}],
+say:'We must keep the annual refresher, but we could deliver the theory online.',sg:'“Must” and “could” in one sentence.'},
+{title:'The operator who has not passed',net:'own',town:'Town B',tag:'Safety',
+sit:'The new line opens on Friday. One operator has failed the practical [[assessment]] for rope [[evacuation]] twice. The operations manager says: “We need him on Friday. Please sign him off today.”',
+o:[{p:10,t:'Do not sign him off. Offer individual coaching and a retest on Thursday, and ask Operations for a temporary roster without him on shift.',w:'Best. The standard stays the same, he gets real support, and Operations gets a practical solution for Friday.'},
+{p:6,t:'Sign him off for normal duties but not for evacuation, and note this in his file.',w:'Creative, but incomplete. On a shift, every operator may be needed in an evacuation, so a partial sign-off still leaves a gap.'},
+{p:3,t:'Give him a third attempt today with the same trainer, so that he passes.',w:'Weak. A retest without new learning only ticks a box and damages the credibility of every assessment you run.'},
+{p:0,t:'Sign him off. The operations manager knows what the line needs.',w:'Risky. Operational pressure is not a competency. If a rescue goes wrong, the failed assessment record will be the first thing people read.'}],
+say:'He hasn’t passed the assessment yet, so I can’t certify him.',sg:'Present perfect with “yet”.'},
+{title:'A quiz from a public AI tool',net:'joint',town:'Town A',tag:'Compliance',
+sit:'A junior trainer pasted three chapters of your partner’s licensed maintenance manual into a public AI tool to create a quiz. The quiz is good. He asks if he can add it to the [[curriculum]].',
+o:[{p:10,t:'Stop the use, ask him to remove the content from the tool where possible, report it to Legal and IT, and rebuild the quiz in an approved tool from your own material.',w:'Best. The licensed text has already left the company, so it must be reported. Then you rebuild the quiz safely.'},
+{p:6,t:'Tell him not to do it again and keep the quiz because it is useful.',w:'Incomplete. The quiz comes from licensed text, and the upload has already happened. Nobody in Legal knows about it.'},
+{p:3,t:'Keep the quiz but rewrite the questions so they look different.',w:'Weak. Changing the wording does not solve the licence problem, and the content stays in the public tool.'},
+{p:0,t:'Congratulate him and share his method with the other trainers.',w:'Risky. You would spread a practice that may break the licence and the company’s data rules.'}],
+say:'Please don’t paste licensed material into public tools.',sg:'Polite negative imperative.'},
+{title:'Two words for one place',net:'joint',town:'Town A',tag:'Partnership',
+sit:'In the joint network your company says “[[terminal]]” for the end of the line, while your partner says “end station” and uses “terminal” for any stop with a turning wheel. During the last joint drill, a rescue message was misunderstood. A regulator audit is next week.',
+o:[{p:10,t:'Write a short joint glossary for the joint network, agree it with your partner in writing, and keep your own glossary for your other networks.',w:'Best. The two companies keep control of their own documents, and staff on the joint line share the same words.'},
+{p:6,t:'Ask the partner to change its documents to match yours.',w:'Fast for you, but the documents belong to the partner. They may refuse, and it could harm the co-operation.'},
+{p:3,t:'Tell staff to understand the meaning from the context.',w:'Weak. In a rescue message, a guess can cost time and safety. The audit will also notice the gap.'},
+{p:0,t:'Ignore it. A drill is only a drill.',w:'Risky. The drill showed a real communication fault, and an auditor would see it as a failure to learn.'}],
+say:'Let’s agree on one glossary for the joint network.',sg:'“Let’s” for suggestions.'},
+{title:'The trainer who is leaving',net:'own',town:'Town B',tag:'People',
+sit:'Your most experienced instructor has resigned and will leave in three months. Most of her [[competency]] in [[grip]] inspection is not written anywhere. Two successors have no experience on that equipment yet.',
+o:[{p:10,t:'Plan a handover: record her sessions with her consent, write step-by-step guides with her, and have both successors teach under her observation before she leaves.',w:'Best. Skills pass through practice and observation, not only through documents, and she is still there to correct mistakes.'},
+{p:6,t:'Ask her to write a manual during her last two weeks.',w:'Useful, but too late and too rushed. A manual alone does not transfer a practical skill.'},
+{p:3,t:'Pause the module until you can hire an external trainer.',w:'Weak. You stop a safety-critical module, and an external trainer would not know your equipment.'},
+{p:0,t:'Wait until she has left and see who can cover.',w:'Risky. By then the knowledge is gone and nobody can check what was taught.'}],
+say:'She has agreed to train two successors before she leaves.',sg:'Present perfect and “before”.'},
+{title:'A near-miss at a shared station',net:'joint',town:'Town A',tag:'Partnership',
+sit:'At a station shared with your partner, a partner employee closed a cabin door while a passenger’s bag was still in it. Nobody was hurt. The partner’s training manager asks you not to mention the event in any course, but several of your own staff saw it.',
+o:[{p:10,t:'Propose a joint, anonymous case study, agree the wording in writing, and use it in both companies’ courses as a lesson, not as blame.',w:'Best. Everyone learns, the partner keeps its reputation, and you build trust for the next incident.'},
+{p:6,t:'Use the case in your course without the partner’s name, and do not tell them.',w:'The lesson is used, but you act behind your partner’s back. If they find out, trust suffers.'},
+{p:3,t:'Respect the request and say nothing. It is their problem.',w:'Weak. Your staff already know, and a safety lesson is lost.'},
+{p:0,t:'Use the full story with names and photos as an example of how not to work.',w:'Risky. Naming people and the partner breaks trust and can create legal problems.'}],
+say:'The case has been anonymised, and both companies will use it.',sg:'Passive: present perfect and future.'},
+{title:'One simulator, three groups',net:'own',town:'Town B',tag:'Business',
+sit:'You have one rope-rescue simulator tower. Three groups want it next week: new operators before [[certification]], maintenance staff for [[grip]] practice, and the marketing team for a video for the executive board.',
+o:[{p:10,t:'Rank by safety and deadline: new operators first, maintenance second, and offer marketing a filming slot after training hours.',w:'Best. You use a clear, safety-based rule and still offer marketing a solution.'},
+{p:6,t:'Share the time equally between the three groups.',w:'Looks fair, but the groups do not carry the same risk or deadline. Operators would not finish their practice.'},
+{p:3,t:'Give the simulator to the group whose manager asked first.',w:'Weak. A first-come rule ignores safety and gives people a reason to compete for slots.'},
+{p:0,t:'Give it to marketing, because the video is for the executive board.',w:'Risky. A video has no safety deadline, while operators may start work without full practice.'}],
+say:'Operators will have priority because their certification depends on it.',sg:'Future with “will”; reason with “because”.'},
+{title:'Manuals in English only',net:'own',town:'Town B',tag:'People',
+sit:'The manufacturer’s manuals exist only in English. A new operator in Town B is excellent in practical work but struggles with technical English and fails the written part of the [[assessment]].',
+o:[{p:10,t:'Keep the same standard, but support him: give him the glossary and key sentences in advance, assign a mentor, plan English lessons, and use an oral check of the same competency if the regulation allows it.',w:'Best. The standard is the same for everyone, and you remove an obstacle that is not part of the competency.'},
+{p:6,t:'Translate the complete manual into his language immediately.',w:'Costly and slow. The manufacturer owns the manual, so you may need permission, and he still needs English for future updates.'},
+{p:3,t:'Lower the pass mark for him.',w:'Weak. Standards must be the same for all operators. It would also be unfair to the others.'},
+{p:0,t:'Remove him from the programme. The job needs English.',w:'Risky. You lose a good operator, and you never tested whether support would solve the problem.'}],
+say:'He understands the work, but he needs more help with technical English.',sg:'Contrast with “but”.'},
+{title:'Footage for social media',net:'joint',town:'Town A',tag:'Business',
+sit:'Marketing wants to use footage from a training day in a social media campaign. The video shows trainees on the tower, some of the partner’s staff, and a screen with the partner’s logo and procedures.',
+o:[{p:10,t:'Get written consent from every person and from the partner, blur screens and logos, ask Legal to approve, and only then release the video.',w:'Best. Image rights, confidentiality and the partner agreement are all covered before publication.'},
+{p:6,t:'Ask the people in the video verbally, then publish.',w:'Incomplete. Verbal consent is hard to prove, and the partner has not been asked.'},
+{p:3,t:'Use only the shots where the partner’s staff are not visible.',w:'Better, but trainees still need to consent, and the screen with procedures may still be visible.'},
+{p:0,t:'Publish the video. It was filmed on your premises.',w:'Risky. The place of filming does not give you the right to use people’s images or a partner’s material.'}],
+say:'We need written consent before we publish any footage.',sg:'“Need” + noun; “any” in a negative or conditional context.'},
+{title:'A friendly request in Town C',net:'rival',town:'Town C',tag:'Partnership',
+sit:'In Town C you compete with your partner for the next concession. Their training director calls you: “Let’s share our new [[curriculum]] drafts so that our standards match. It will help both of us.” Nothing is written down.',
+o:[{p:10,t:'Decline the exchange of commercial training content in Town C, tell Legal about the call, and offer to discuss only safety-critical information through the regulator or an official safety channel.',w:'Best. You protect fair competition, you record the contact, and you still support safety.'},
+{p:6,t:'Agree to share the safety modules only, and keep the rest.',w:'Safety information is a good thing to share, but doing it informally and without Legal’s check can still create a competition-law risk.'},
+{p:3,t:'Say you will think about it, and tell nobody.',w:'Weak. Waiting is not wrong, but an undocumented contact between competitors looks suspicious later.'},
+{p:0,t:'Agree. A shared standard will make both companies look better to the town.',w:'Risky. Exchanging commercial information with a competitor during a tender can break competition rules.'}],
+say:'We can share safety information, but not commercial material, in Town C.',sg:'Modal “can” and contrast with “but not”.'}
+];
+var TAGS=['Safety','Compliance','Partnership','People','Business'];
+var TAGLAB={Safety:'Safety',Compliance:'Compliance and licences',Partnership:'Partnership',People:'People',Business:'Business judgement'};
+var VERD={10:'Best decision',6:'Acceptable, but incomplete',3:'Weak decision',0:'Risky decision'};
+var LEVELS=[{n:'Trainee Instructor',at:0},{n:'Training Officer',at:110},{n:'Senior Training Lead',at:240},{n:'Head of Training',at:350}];
+var MAXV=12+12*5+12*10, MAXG=12*10, MAXD=12*10, MAXALL=MAXV+MAXG+MAXD;
+
+/* ---------- STATE ---------- */
+var S,pendingScroll=null;
+function reset(){
+ S={xp:{v:0,g:0,d:0},streak:0,best:0,view:'vocab',vstep:0,
+  opened:{},open:null,
+  match:{round:0,sel:null,matched:{},mist:{},roundMist:false,flash:[],orders:ROUNDS.map(shuffle),rorders:ROUNDS.map(shuffle)},
+  fill:{gaps:FILL.map(function(){return {chip:null,ok:false,tried:false,bad:false}}),sel:null,bank:shuffle(FILL.map(function(f){return f.a})),msg:''},
+  vdone:[false,false,false],
+  gi:0,gr:GR.map(function(){return {picks:[],ok:false}}),
+  di:0,dr:DL.map(function(){return {pick:null}}),dorder:DL.map(function(){return shuffle([0,1,2,3])})};
+}
+function total(){return S.xp.v+S.xp.g+S.xp.d}
+function lvl(){var k=0,t=total();LEVELS.forEach(function(l,j){if(t>=l.at)k=j});return k}
+function toast(m,cls){var el=document.createElement('div');el.className='toast '+(cls||'');el.textContent=m;$('#toasts').appendChild(el);setTimeout(function(){el.remove()},2200)}
+function addXP(kind,n){var before=lvl();S.xp[kind]+=n;var after=lvl();if(after>before)toast('Level up: '+LEVELS[after].n,'level')}
+function tick(){S.streak++;S.best=Math.max(S.best,S.streak)}
+function brk(){S.streak=0}
+function prog(){
+ var v=Object.keys(S.opened).length+Object.keys(S.match.matched).length+S.fill.gaps.filter(function(g){return g.ok}).length;
+ var g=S.gr.filter(function(r){return r.ok}).length;
+ var d=S.dr.filter(function(r){return r.pick!==null}).length;
+ return {v:v/36,g:g/12,d:d/12,all:(v+g+d)/60};
+}
+function renderHUD(){
+ var k=lvl(),L=LEVELS[k],N=LEVELS[k+1],t=total(),p=prog();
+ $('#hud-level').textContent=L.n;$('#hud-xp').textContent=t;$('#hud-streak').textContent=S.streak;
+ $('#lvfill').style.width=(N?Math.min(100,(t-L.at)/(N.at-L.at)*100):100)+'%';
+ $('#lvnext').textContent=N?(N.at-t)+' XP to '+N.n:'Top level reached';
+ var pct=p.all*100;$('#cabin').style.left=pct+'%';$('#run').style.width=pct+'%';
+ $('#s1').className='stn'+(p.all>=1/3?' on':'');$('#s2').className='stn'+(p.all>=2/3?' on':'');$('#s3').className='stn'+(p.all>=1?' on':'');
+}
+
+/* ---------- VIEWS ---------- */
+function rail(n,cur,act,cls){var h='<div class="rail" id="rail">';for(var i=0;i<n;i++)h+='<button class="rn '+cls(i)+(i===cur?' cur':'')+'" data-act="'+act+'" data-i="'+i+'" aria-label="Item '+(i+1)+'">'+(i+1)+'</button>';return h+'</div>'}
+function viewVocab(){
+ var steps=['Learn','Match','Fill the gaps'];
+ var h='<section class="intro"><h1>Vocabulary</h1><p>Twelve words you need when you talk with operators, trainers and partner companies. Learn them, match them to their meaning, then use them in sentences.</p></section>';
+ h+='<div class="subnav" id="subnav">'+steps.map(function(s,i){return '<button class="sub'+(S.vstep===i?' on':'')+(S.vdone[i]?' done':'')+'" data-act="vstep" data-i="'+i+'"><span class="subn">'+(i+1)+'</span>'+s+'</button>'}).join('')+'</div>';
+ return h+(S.vstep===0?vLearn():S.vstep===1?vMatch():vFill());
+}
+function vLearn(){
+ var seen=Object.keys(S.opened).length;
+ return '<div class="panel"><p class="lead">Tap a word to read its meaning and an example. <b>'+seen+' of 12</b> seen.</p><div class="wgrid">'+V.map(function(v,i){
+  var op=S.open===i;
+  return '<div class="wcard'+(op?' open':'')+(S.opened[i]?' seen':'')+'"><button class="whead" data-act="wopen" data-i="'+i+'" aria-expanded="'+op+'"><span class="wword">'+esc(v.w)+'</span><span class="wtag">'+v.c+'</span><span class="seen-dot"></span></button>'+
+  (op?'<div class="wbody"><p>'+esc(v.d)+'</p><p class="wex">“'+esc(v.e)+'”</p>'+(SPEAK?'<button class="btn small" data-act="speak" data-i="'+i+'">Listen</button>':'')+'</div>':'')+'</div>'}).join('')+
+  '</div><div class="row"><span></span><button class="btn primary" data-act="vstep" data-i="1">Next: Match</button></div></div>';
+}
+function vMatch(){
+ var m=S.match,r=ROUNDS[m.round],all=r.every(function(i){return m.matched[i]});
+ var fl=m.flash;
+ var left=m.orders[m.round].map(function(i){
+  var cls=m.matched[i]?' ok':(m.sel===i?' sel':'')+(fl.indexOf('L'+i)>-1?' bad':'');
+  return m.matched[i]?'<div class="mitem ok">'+esc(V[i].w)+'</div>':'<button class="mitem'+cls+'" data-act="mL" data-i="'+i+'">'+esc(V[i].w)+'</button>'}).join('');
+ var right=m.rorders[m.round].map(function(i){
+  return m.matched[i]?'<div class="mdef ok">'+esc(V[i].d)+'</div>':'<button class="mdef'+(fl.indexOf('R'+i)>-1?' bad':'')+'" data-act="mR" data-i="'+i+'">'+esc(V[i].d)+'</button>'}).join('');
+ return '<div class="panel"><div class="row"><p class="lead">Round '+(m.round+1)+' of 3. Tap a word, then tap its meaning.</p></div><div class="mgrid"><div class="mcol">'+left+'</div><div class="mcol">'+right+'</div></div>'+
+  (all?'<div class="explain">All four matched.</div><div class="row"><span></span><button class="btn primary" data-act="'+(m.round<2?'mnext':'vstep')+'" data-i="2">'+(m.round<2?'Next round':'Next: Fill the gaps')+'</button></div>':'')+'</div>';
+}
+function vFill(){
+ var f=S.fill,n=f.gaps.filter(function(g){return g.ok}).length;
+ var sents=FILL.map(function(s,i){var p=s.t.split('___'),g=f.gaps[i];
+  return '<li class="sent">'+esc(p[0])+'<button class="gap'+(g.chip?' filled':'')+(g.ok?' ok':'')+(g.bad?' bad':'')+'" data-act="gap" data-i="'+i+'" aria-label="Gap '+(i+1)+'">'+(g.chip?esc(g.chip):'&nbsp;')+'</button>'+esc(p[1])+'</li>'}).join('');
+ var chips=f.bank.map(function(w){var used=f.gaps.some(function(g){return g.chip===w});
+  return '<button class="chip'+(f.sel===w?' sel':'')+(used?' used':'')+'" data-act="chip" data-w="'+esc(w)+'"'+(used?' disabled':'')+'>'+esc(w)+'</button>'}).join('');
+ var filled=f.gaps.some(function(g){return g.chip&&!g.ok});
+ return '<div class="panel"><p class="lead">Tap a word in the bank, then tap a gap. Tap a filled gap to take the word back. <b>'+n+' of 12</b> correct.</p><div class="bank">'+chips+'</div><ol class="sents">'+sents+'</ol><div class="row"><span class="msg">'+esc(f.msg)+'</span><button class="btn primary" data-act="fcheck"'+(filled?'':' disabled')+'>Check my answers</button></div>'+
+  (S.vdone[2]?'<div class="row"><span></span><button class="btn primary" data-act="tab" data-v="gram">Next: Grammar</button></div>':'')+'</div>';
+}
+function viewGram(){
+ var i=S.gi,q=GR[i],r=S.gr[i],done=S.gr.filter(function(x){return x.ok}).length;
+ var sent=esc(q.t).replace('___',r.ok?'<b class="filled">'+esc(q.o[q.a])+'</b>':'<span class="blank"></span>');
+ var h='<section class="intro"><h1>Grammar check</h1><p>Twelve short checks on the grammar you use in procedures, emails and briefings. A first correct answer earns 10 XP, a second try 5 XP, a third 2 XP.</p></section>';
+ h+=rail(12,i,'gto',function(k){return S.gr[k].ok?'done':''});
+ h+='<div class="step"><div class="stepmeta"><span class="pill tag">'+(i+1)+' of 12 · '+done+' correct</span><span class="pill own">'+esc(q.g)+'</span></div><p class="q">'+sent+'</p><div class="copts">'+
+  q.o.map(function(o,k){var pk=r.picks.indexOf(k)>-1;return '<button class="copt'+(pk?(k===q.a?' good':' bad'):'')+'" data-act="gpick" data-i="'+k+'"'+(r.ok||pk?' disabled':'')+'><span class="cl">'+LET.charAt(k)+'</span><span class="ct">'+esc(o)+'</span></button>'}).join('')+'</div>';
+ if(!r.ok&&r.picks.length)h+='<div class="hint"><b>Not yet.</b> '+esc(q.h)+'</div>';
+ if(r.ok){h+='<div class="explain"><b>Rule.</b> '+esc(q.why)+'</div><div class="row"><span class="msg">+'+(r.picks.length===1?10:r.picks.length===2?5:2)+' XP</span><button class="btn primary" data-act="gnext">'+(i<11?'Next check':'Next: Dilemmas')+'</button></div>'}
+ return h+'</div>';
+}
+function viewDil(){
+ var i=S.di,d=DL[i],r=S.dr[i],ord=S.dorder[i],ans=r.pick!==null;
+ var h='<section class="intro"><h1>Twelve dilemmas</h1><p>You manage and develop training for a company that builds and runs urban ropeways. In some towns you work with a partner company, in others you compete with it, so training material may differ from one network to the next. Choose the best decision.</p></section>';
+ h+='<div class="legend" aria-label="Points"><span><i class="dot d10"></i>10 best</span><span><i class="dot d6"></i>6 acceptable</span><span><i class="dot d3"></i>3 weak</span><span><i class="dot d0"></i>0 risky</span></div><div style="height:12px"></div>';
+ h+=rail(12,i,'dto',function(k){var p=S.dr[k].pick;return p===null?'':'p'+DL[k].o[p].p});
+ h+='<div class="step"><div class="stepmeta"><span class="pill tag">Case '+(i+1)+' of 12</span><span class="pill '+d.net+'">'+NET[d.net]+' · '+d.town+'</span><span class="pill tag">'+TAGLAB[d.tag]+'</span></div><h2>'+esc(d.title)+'</h2><p class="scen">'+mk(d.sit)+'</p>';
+ if(!ans){
+  h+='<p class="mono">Your decision</p><div class="copts">'+ord.map(function(k,j){return '<button class="copt" data-act="dpick" data-i="'+k+'"><span class="cl">'+LET.charAt(j)+'</span><span class="ct">'+mk(d.o[k].t)+'</span></button>'}).join('')+'</div>';
+ }else{
+  var ch=d.o[r.pick];
+  h+='<div class="verdict"><b>+'+ch.p+' / 10</b><span>'+VERD[ch.p]+'</span></div><div class="copts">'+ord.map(function(k,j){var o=d.o[k];
+   return '<div class="fopt p'+o.p+(k===r.pick?' mine':'')+'"><div class="top"><span class="cl">'+LET.charAt(j)+'</span><div class="ct">'+mk(o.t)+'<div class="lab">'+VERD[o.p]+' · '+o.p+' pts'+(k===r.pick?' · your choice':'')+'</div></div></div><p class="fb">'+esc(o.w)+'</p></div>'}).join('')+'</div>';
+  h+='<div class="say"><span class="mono">How you could say it</span><q>'+esc(d.say)+'</q><span class="lead">Grammar: '+esc(d.sg)+'</span>'+(SPEAK?'<button class="btn small" data-act="speakd">Listen</button>':'')+'</div>';
+  h+='<div class="row"><span></span><button class="btn primary" data-act="dnext">'+(i<11?'Next case':'See my results')+'</button></div>';
+ }
+ return h+'</div>';
+}
+function peg(k){var p=S.dr[k].pick;return p===null?null:DL[k].o[p].p}
+function viewRes(){
+ var k=lvl(),L=LEVELS[k],pr=prog();
+ var dAns=S.dr.filter(function(r){return r.pick!==null}).length;
+ var h='<section class="panel"><div class="rank"><span class="mono">Your level</span><h2>'+L.n+'</h2><p class="lead">'+total()+' of '+MAXALL+' XP · line completed '+Math.round(pr.all*100)+'%</p></div>'+
+ '<div class="stats"><div class="stat"><b>'+S.xp.v+'</b><span>Vocabulary / '+MAXV+'</span></div><div class="stat"><b>'+S.xp.g+'</b><span>Grammar / '+MAXG+'</span></div><div class="stat"><b>'+S.xp.d+'</b><span>Decisions / '+MAXD+'</span></div></div></section>';
+ // profile
+ var rows=TAGS.map(function(t){var s=0,m=0,a=0;DL.forEach(function(d,i){if(d.tag===t){m+=10;var p=peg(i);if(p!==null){s+=p;a++}}});return {t:t,s:s,m:m,a:a}});
+ h+='<section class="panel"><h3>Decision profile</h3><div class="bars">'+rows.map(function(r){return '<div class="bar"><span>'+TAGLAB[r.t]+'</span><div class="tr"><div class="fl" style="width:'+(r.s/r.m*100)+'%"></div></div><span class="nm">'+r.s+' / '+r.m+'</span></div>'}).join('')+'</div>';
+ if(dAns===12){var w=rows.slice().sort(function(a,b){return a.s/a.m-b.s/b.m})[0];h+='<p class="hint">Next focus: <b>'+TAGLAB[w.t]+'</b>. Replay the cases in this area and read the feedback on every option, not only the best one.</p>'}
+ else h+='<p class="hint">Answer all 12 dilemmas to see your weakest area. '+dAns+' of 12 done.</p>';
+ h+='</section>';
+ h+='<section class="panel"><h3>Your 12 decisions</h3><div class="pegs">'+DL.map(function(d,i){var p=peg(i);return '<button class="peg'+(p!==null?' on p'+p:'')+'" style="text-align:left;background:none" data-act="dgo" data-i="'+i+'"><b>'+(p===null?'–':p)+'</b><span>'+esc(d.title)+'</span></button>'}).join('')+'</div></section>';
+ // badges
+ function avg(idx){var s=0;for(var j=0;j<idx.length;j++){var p=peg(idx[j]);if(p===null)return -1;s+=p}return s/idx.length}
+ var B=[['Word Rigger','All 12 vocabulary items completed',S.vdone[0]&&S.vdone[1]&&S.vdone[2]],
+ ['Clean Grammar','At least 100 of 120 grammar points',S.xp.g>=100],
+ ['Licence Guardian','Average of 8 or more on the four licence and copyright cases',avg([0,4,10,11])>=8],
+ ['Safety First','Scored 6 or more on both safety cases',peg(1)>=6&&peg(3)>=6],
+ ['Good Partner','Average of 8 or more on the partnership cases',avg([5,7,11])>=8],
+ ['Full Marks','120 of 120 on the dilemmas',S.xp.d===120]];
+ h+='<section class="panel"><h3>Badges</h3><div class="badges">'+B.map(function(b){return '<div class="badge'+(b[2]?' on':'')+'"><b>'+b[0]+'</b><span>'+b[1]+'</span></div>'}).join('')+'</div>'+
+ '<div class="row"><button class="btn" data-act="tab" data-v="dil">Back to dilemmas</button><button class="btn primary" data-act="again">Play again</button></div></section>';
+ return '<div style="display:grid;gap:14px">'+h+'</div>';
+}
+
+/* ---------- RENDER + EVENTS ---------- */
+function keyOf(e){return ['act','i','w','v'].map(function(k){return e.dataset[k]||''}).join('|')}
+function render(){
+ renderHUD();
+ var tabs=[['vocab','Words','12 items'],['gram','Grammar','12 checks'],['dil','Dilemmas','12 cases'],['res','Results','Your level']];
+ $('#tabs').innerHTML=tabs.map(function(t,i){return '<button class="tab'+(S.view===t[0]?' on':'')+'" data-act="tab" data-v="'+t[0]+'"><small>'+t[2]+'</small>'+t[1]+'</button>'}).join('');
+ var a=document.activeElement,fk=(a&&a.dataset&&a.dataset.act)?keyOf(a):null;
+ $('#app').innerHTML=S.view==='vocab'?viewVocab():S.view==='gram'?viewGram():S.view==='dil'?viewDil():viewRes();
+ if(fk){var el=$$('[data-act]').filter(function(e){return keyOf(e)===fk})[0];if(el&&!el.disabled)el.focus({preventScroll:true})}
+ if(pendingScroll){var t=$(pendingScroll);pendingScroll=null;if(t)t.scrollIntoView({behavior:RM?'auto':'smooth',block:'start'})}
+}
+function go(v){S.view=v;pendingScroll='.tabs';render()}
+document.addEventListener('click',function(e){
+ var b=e.target.closest('[data-act]');if(!b||b.disabled)return;
+ var d=b.dataset,i=+d.i,m=S.match,f=S.fill;
+ m.flash=[];
+ switch(d.act){
+ case 'tab':S.view=d.v;pendingScroll='.tabs';break;
+ case 'again':reset();S.view='vocab';pendingScroll='.tabs';break;
+ case 'vstep':S.vstep=i;pendingScroll='#subnav';break;
+ case 'wopen':S.open=S.open===i?null:i;if(!S.opened[i]){S.opened[i]=1;addXP('v',1);if(Object.keys(S.opened).length===12){S.vdone[0]=true;toast('All 12 words seen')}}break;
+ case 'speak':speak(V[i].w+'. '+V[i].e);return;
+ case 'speakd':speak(DL[S.di].say);return;
+ case 'mL':if(!m.matched[i])m.sel=i;break;
+ case 'mR':{if(m.matched[i])break;
+  if(m.sel===null){toast('Tap a word first');return}
+  if(m.sel===i){var clean=!m.mist[i];m.matched[i]=1;addXP('v',clean?5:2);m.sel=null;
+   if(ROUNDS[m.round].every(function(x){return m.matched[x]})){if(!m.roundMist)tick();if(m.round===2)S.vdone[1]=true}}
+  else{m.mist[m.sel]=1;m.flash=['L'+m.sel,'R'+i];if(!m.roundMist)brk();m.roundMist=true;m.sel=null}
+  break}
+ case 'mnext':m.round++;m.sel=null;m.roundMist=false;pendingScroll='#subnav';break;
+ case 'chip':f.sel=f.sel===d.w?null:d.w;break;
+ case 'gap':{var g=f.gaps[i];if(g.ok)break;
+  if(g.chip){g.chip=null;g.bad=false}
+  else if(f.sel){g.chip=f.sel;f.sel=null;g.bad=false}
+  else{toast('Tap a word in the bank first');return}
+  break}
+ case 'fcheck':{var right=0,wrong=0,first=0;
+  f.gaps.forEach(function(g,k){if(g.ok||!g.chip)return;
+   if(g.chip===FILL[k].a){g.ok=true;g.bad=false;right++;addXP('v',g.tried?5:10);if(!g.tried)first++}
+   else{g.bad=true;g.tried=true;wrong++}});
+  if(wrong>0)brk();else if(first>0)tick();
+  var left=f.gaps.filter(function(g){return !g.ok}).length;
+  f.msg=left===0?'All twelve correct.':(right+' correct, '+wrong+' to fix. Tap a red gap to take the word back.');
+  if(left===0)S.vdone[2]=true;break}
+ case 'gto':S.gi=i;pendingScroll='#rail';break;
+ case 'gpick':{var q=GR[S.gi],r=S.gr[S.gi];if(r.ok||r.picks.indexOf(i)>-1)break;
+  r.picks.push(i);
+  if(i===q.a){r.ok=true;addXP('g',r.picks.length===1?10:r.picks.length===2?5:2);if(r.picks.length===1)tick();else brk()}
+  else brk();
+  break}
+ case 'gnext':if(S.gi<11){S.gi++;pendingScroll='#rail'}else{S.view='dil';pendingScroll='.tabs'}break;
+ case 'dto':case 'dgo':if(d.act==='dgo')S.view='dil';S.di=i;pendingScroll='#rail';break;
+ case 'dpick':{var rr=S.dr[S.di];if(rr.pick!==null)break;rr.pick=i;var p=DL[S.di].o[i].p;addXP('d',p);if(p>=6)tick();else brk();break}
+ case 'dnext':if(S.di<11){S.di++;pendingScroll='#rail'}else{S.view='res';pendingScroll='.tabs'}break;
+ }
+ render();
+});
+reset();render();
+})();
+</script>
+
+</body></html>
